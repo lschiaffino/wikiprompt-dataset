@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: '0 6 * * 0'   # Sundays 06:00 UTC
   workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: write   # keepalive step below
 jobs:
   snapshot:
     runs-on: ubuntu-latest
@@ -17,3 +20,11 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           AA_API_KEY: ${{ secrets.AA_API_KEY }}
+      # GitHub disables scheduled workflows after 60 days without repo activity
+      # (it happened 2026-11 to 2026-12-25). Re-enabling through the API each run
+      # resets that timer without adding commits.
+      - name: Keep the schedule alive
+        if: always()
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/benchmarks.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
